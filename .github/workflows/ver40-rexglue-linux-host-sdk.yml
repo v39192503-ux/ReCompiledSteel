@@ -34,6 +34,7 @@ jobs:
           cmake -S "$RUNNER_TEMP/rexglue-sdk" -B "$RUNNER_TEMP/rexglue-host-build" -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DCMAKE_C_FLAGS=-mssse3 -DCMAKE_CXX_FLAGS=-mssse3 \
             -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_ENABLE_PERF_COUNTERS=OFF
 
       - name: Build and install host SDK
