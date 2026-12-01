@@ -55,7 +55,8 @@ final class BuildConfigVersion { static final String NAME = "$VERSION"; private 
 JAVA
 find "$SDL_JAVA" "$SCRIPT_DIR/java" "$WORK/gen" -name '*.java' > "$WORK/sources.txt"
 javac -nowarn -source 17 -target 17 -encoding UTF-8 -classpath "$PLATFORM_JAR" \
-    -d "$WORK/classes" @"$WORK/sources.txt" 2>&1 | grep -v "^Note:" || true
+    -d "$WORK/classes" @"$WORK/sources.txt" > "$WORK/javac.log" 2>&1
+grep -v "^Note:" "$WORK/javac.log" || true
 find "$WORK/classes" -name '*.class' > "$WORK/classes.txt"
 "$BT/d8" --release --min-api 30 --lib "$PLATFORM_JAR" --output "$WORK/dex" @"$WORK/classes.txt"
 
