@@ -1,4 +1,5 @@
 #include "realsteel_touch.h"
+#include "realsteel_touch_sprites.h"
 
 #include "realsteel_keyboard.h"
 
@@ -29,8 +30,8 @@ REXCVAR_DEFINE_DOUBLE(realsteel_touch_size, 1.0, "Real Steel",
                       "Touch controls size (0.6 - 1.6, 1 = original)");
 REXCVAR_DEFINE_DOUBLE(realsteel_touch_opacity, 1.0, "Real Steel",
                       "Touch controls opacity (0.2 - 1, 1 = original)");
-REXCVAR_DEFINE_STRING(realsteel_touch_skin, "classic", "Real Steel",
-                      "Touch controls visual theme: classic or ver40");
+REXCVAR_DEFINE_STRING(realsteel_touch_skin, "aco_ciano", "Real Steel",
+                      "Touch controls visual theme: classic or aco_ciano PNG sprite skin");
 REXCVAR_DEFINE_STRING(realsteel_touch_layout, "", "Real Steel",
                       "Arranged touch controls: name:dx,dy,size,shape,degrees,RRGGBB,opacity;... "
                       "(offsets as fractions of the screen; set by Arrange touch controls)");
@@ -167,6 +168,7 @@ std::map<SDL_FingerID, int> g_roles;        // finger -> what it pressed down on
 float g_stick_x = 0.0f, g_stick_y = 0.0f;   // knob offset, -1..1
 bool g_pressed[kRoleCount] = {};
 bool g_logged_visible = false;
+void* g_sprite_textures[kSpriteCount] = {};
 
 // Each group's layout (realsteel_touch_layout): offset as fractions of the
 // screen, size relative to the original, shape; and arrange mode's working
@@ -297,14 +299,6 @@ void Layout(float w, float h) {
     k.angle = c == kStick ? 0.0f : float(l.degrees) * 3.14159265f / 180.0f;
     k.colour = l.colour;
     k.opacity = l.opacity;
-    // VER40 palette is a visual-only override for untouched default groups.
-    // Arrange mode custom colours/opacity remain authoritative.
-    if (REXCVAR_GET(realsteel_touch_skin) == "ver40" && l.colour == 0xFFFFFF && l.opacity < 0) {
-      constexpr uint32_t ver40_colours[kGroupCount] = {
-          0x00D9FF, 0x00D9FF, 0xC45CFF, 0xC45CFF, 0xFF9B35, 0xFF4D65,
-          0xFF9B35, 0x00D9FF, 0xC45CFF, 0xFF4D65, 0x00D9FF, 0x00D9FF, 0x00D9FF};
-      k.colour = ver40_colours[g];
-    }
     const float e = Extent(k);
     k.x = std::max(e, std::min(w - e, k.x));
     k.y = std::max(e, std::min(h - e, k.y));
@@ -436,6 +430,10 @@ void Clear() {
 
 }  // namespace
 
+void SetSpriteTexture(Sprite sprite, void* texture) {
+  if (sprite >= 0 && sprite < kSpriteCount) g_sprite_textures[sprite] = texture;
+}
+
 void Tick(float width, float height, bool page_open) {
   ParseLayout();
   if (g_arranging.load()) {
@@ -553,15 +551,32 @@ void Draw(ImDrawList* dl, ImFont* font, float width, float height) {
   const ImU32 fill_on = IM_COL32(90, 220, 225, alpha(110));
   const ImU32 edge_all = IM_COL32(90, 220, 225, 230);   // arrange mode's outline
   const ImU32 text_all = IM_COL32(255, 255, 255, alpha(200));
+  const bool sprite_skin = REXCVAR_GET(realsteel_touch_skin) == "aco_ciano";
+  auto draw_sprite = [&](int sprite, ImVec2 centre, float radius, int opacity) {
+    if (sprite < 0 || sprite >= kSpriteCount || g_sprite_textures[sprite] == nullptr) return false;
+    const int a = opacity >= 0 ? int(255.0f * float(opacity) / 100.0f) : alpha(255);
+    const ImVec2 half(radius, radius);
+    dl->AddImage(ImTextureRef(g_sprite_textures[sprite]), ImVec2(centre.x-half.x, centre.y-half.y),
+                 ImVec2(centre.x+half.x, centre.y+half.y), ImVec2(0,0), ImVec2(1,1),
+                 IM_COL32(255,255,255,a));
+    return true;
+  };
   {
     const Control& up = g_controls[kPadUp];
     const Control& down = g_controls[kPadDown];
-    if (up.r > 0.0f && font != nullptr) {
+    if (!sprite_skin && up.r > 0.0f && font != nullptr) {
       const char* caption = "TAUNT";
       const float size = 13.0f * s;  // the button letters' size (already in the atlas)
       const ImVec2 ts = font->CalcTextSizeA(size, 1e9f, 0.0f, caption);
       dl->AddText(font, size, ImVec2(up.x - ts.x * 0.5f, (up.y + down.y) * 0.5f - ts.y * 0.5f),
                   IM_COL32(255, 255, 255, 150), caption);
+    }
+    if (sprite_skin) {
+      const Control& left = g_controls[kPadLeft];
+      const Control& right = g_controls[kPadRight];
+      const ImVec2 centre((left.x + right.x) * 0.5f, (up.y + down.y) * 0.5f);
+      const bool pressed = g_pressed[kPadUp] || g_pressed[kPadDown] || g_pressed[kPadLeft] || g_pressed[kPadRight];
+      draw_sprite(pressed ? kSpriteTauntLit : kSpriteTaunt, centre, 17.0f * s_all, -1);
     }
   }
   for (int c = 0; c < kRoleCount; ++c) {
@@ -583,6 +598,39 @@ void Draw(ImDrawList* dl, ImFont* font, float width, float height) {
     }
     if (arranging) edge_own = edge_all;
     const ImU32 edge = arranging && kRoleGroup[c] == g_selected ? IM_COL32(255, 210, 90, 255) : edge_own;
+    if (sprite_skin) {
+      if (c == kStick) {
+        draw_sprite(g_pressed[kStick] ? kSpritePadLit : kSpritePad, ImVec2(k.x,k.y), k.r*1.35f, k.opacity);
+        const ImVec2 knob(k.x + g_stick_x * k.r * 0.6f, k.y + g_stick_y * k.r * 0.6f);
+        draw_sprite(g_pressed[kStick] ? kSpriteNubLit : kSpriteNub, knob, k.r*0.48f, k.opacity);
+      } else {
+        int sprite = -1;
+        switch(c) {
+          case kBtnA: sprite = g_pressed[c] ? kSpriteALit : kSpriteA; break;
+          case kBtnB: sprite = g_pressed[c] ? kSpriteBLit : kSpriteB; break;
+          case kBtnX: sprite = g_pressed[c] ? kSpriteXLit : kSpriteX; break;
+          case kBtnY: sprite = g_pressed[c] ? kSpriteYLit : kSpriteY; break;
+          case kBtnLB: sprite = g_pressed[c] ? kSpriteLBLit : kSpriteLB; break;
+          case kBtnLT: sprite = g_pressed[c] ? kSpriteLTLit : kSpriteLT; break;
+          case kBtnRB: sprite = g_pressed[c] ? kSpriteRBLit : kSpriteRB; break;
+          case kBtnRT: sprite = g_pressed[c] ? kSpriteRTLit : kSpriteRT; break;
+          case kBtnBack: sprite = g_pressed[c] ? kSpriteBackLit : kSpriteBack; break;
+          case kBtnStart: sprite = g_pressed[c] ? kSpriteStartLit : kSpriteStart; break;
+          case kBtnSettings: sprite = g_pressed[c] ? kSpriteMenuLit : kSpriteMenu; break;
+          case kPadUp: sprite = g_pressed[c] ? kSpriteNorthLit : kSpriteNorth; break;
+          case kPadDown: sprite = g_pressed[c] ? kSpriteSouthLit : kSpriteSouth; break;
+          case kPadLeft: sprite = g_pressed[c] ? kSpriteWestLit : kSpriteWest; break;
+          case kPadRight: sprite = g_pressed[c] ? kSpriteEastLit : kSpriteEast; break;
+          default: break;
+        }
+        draw_sprite(sprite, ImVec2(k.x,k.y), k.r*1.28f, k.opacity);
+      }
+      if (arranging) {
+        if (k.shape == 0) dl->AddCircle(ImVec2(k.x,k.y), k.r, edge, 36, 2.0f*s);
+        else { ImVec2 outline[64]; const int n=Outline(k,outline,64); dl->AddPolyline(outline,n,edge,ImDrawFlags_Closed,2.0f*s); }
+      }
+      continue;
+    }
     if (c == kStick) {
       dl->AddCircleFilled(ImVec2(k.x, k.y), k.r, fill, 48);
       dl->AddCircle(ImVec2(k.x, k.y), k.r, edge, 48, 2.0f * s);

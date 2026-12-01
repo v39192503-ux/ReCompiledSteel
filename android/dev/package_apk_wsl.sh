@@ -13,7 +13,9 @@ export REX_ANDROID="${REX_ANDROID:-$HOME/android/rexglue-android-arm64}"
 export JAVA_HOME="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
 export REALSTEEL_ANDROID_BUILD_ROOT="$BUILD_ROOT"
 export SDL_JAVA
-mkdir -p "$APK_SRC/tools" "$APK_SRC/packaging/licenses" "$APK_SRC/src"
+mkdir -p "$APK_SRC/tools" "$APK_SRC/packaging/licenses" "$APK_SRC/src" "$APK_SRC/release"
+# Remove stale versioned artifacts so the just-built APK is the one copied back.
+rm -f "$APK_SRC/release/"ReCompiledSteel-android-arm64-*.apk "$APK_SRC/release/"ReCompiledSteel-android-arm64-*.apk.idsig
 rsync -a --delete --exclude="dev" --exclude="local-sdk-artifact" "$SRC/android/" "$APK_SRC/android/"
 rsync -a --delete "$SRC/tools/setup/" "$APK_SRC/tools/setup/"
 rsync -a --delete "$SRC/tools/primport/" "$APK_SRC/tools/primport/"
@@ -25,5 +27,6 @@ bash "$APK_SRC/android/build_apk.sh"
 APK="$(find "$APK_SRC/release" -maxdepth 1 -type f -name 'ReCompiledSteel-android-arm64-*.apk' -print -quit)"
 [[ -n "$APK" ]] || { echo "APK output not found" >&2; exit 1; }
 mkdir -p "$SRC/release"
+rm -f "$SRC/release/"ReCompiledSteel-android-arm64-*.apk
 cp "$APK" "$SRC/release/"
 echo "APK_READY: $SRC/release/$(basename "$APK")"

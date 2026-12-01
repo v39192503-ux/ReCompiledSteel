@@ -9,6 +9,7 @@
 #include "realsteel_robots.h"
 #include "realsteel_online.h"
 #include "realsteel_touch.h"
+#include "realsteel_touch_sprites.h"
 #include "realsteel_version.h"
 
 #include "vk_backend.h"
@@ -271,9 +272,9 @@ const std::vector<Setting>& Settings() {
        "Size of the on-screen buttons and stick. 1 is the original size.", {}, 0.6f, 1.6f},
       {"Controls", "Touch controls opacity", "realsteel_touch_opacity", Kind::kSlider, "1",
        "How visible the on-screen controls are. 1 is the original look.", {}, 0.2f, 1.0f},
-      {"Controls", "Touch controls skin", "realsteel_touch_skin", Kind::kChoice, "classic",
-       "Visual theme for the touch buttons. Classic preserves the original white style; VER40 applies a cyan, purple and orange palette without changing button functions.",
-       {{"Classic", "classic"}, {"VER40 Neon", "ver40"}}},
+      {"Controls", "Touch controls skin", "realsteel_touch_skin", Kind::kChoice, "aco_ciano",
+       "Choose the original classic controls or the Steel Cyan PNG sprite skin.",
+       {{"Classic (original)", "classic"}, {"Steel Cyan (PNG sprites)", "aco_ciano"}}},
       {"Controls", "Arrange touch controls", "", Kind::kAction, "ARRANGE",
        "Closes this page and shows the touch controls with outlines: drag them "
        "where you want them, then press DONE (RESET puts the original layout back).",
@@ -616,6 +617,56 @@ class RecordingDrawer : public rex::ui::ImmediateDrawer {
 rex::ui::Window* g_window = nullptr;
 rex::ui::WindowedAppContext* g_app_context = nullptr;
 std::unique_ptr<RecordingDrawer> g_drawer;
+std::vector<std::unique_ptr<rex::ui::ImmediateTexture>> g_touch_sprite_textures;
+struct TouchSpriteData { const uint8_t* pixels; uint32_t width, height; };
+const TouchSpriteData kTouchSpriteData[realsteel::touch::kSpriteCount] = {
+  {realsteel::touch::sprites::s_360_A, realsteel::touch::sprites::s_360_A_w, realsteel::touch::sprites::s_360_A_h},
+  {realsteel::touch::sprites::s_360_A_lit, realsteel::touch::sprites::s_360_A_lit_w, realsteel::touch::sprites::s_360_A_lit_h},
+  {realsteel::touch::sprites::s_360_B, realsteel::touch::sprites::s_360_B_w, realsteel::touch::sprites::s_360_B_h},
+  {realsteel::touch::sprites::s_360_B_lit, realsteel::touch::sprites::s_360_B_lit_w, realsteel::touch::sprites::s_360_B_lit_h},
+  {realsteel::touch::sprites::s_360_Back, realsteel::touch::sprites::s_360_Back_w, realsteel::touch::sprites::s_360_Back_h},
+  {realsteel::touch::sprites::s_360_Back_lit, realsteel::touch::sprites::s_360_Back_lit_w, realsteel::touch::sprites::s_360_Back_lit_h},
+  {realsteel::touch::sprites::s_360_LB, realsteel::touch::sprites::s_360_LB_w, realsteel::touch::sprites::s_360_LB_h},
+  {realsteel::touch::sprites::s_360_LB_lit, realsteel::touch::sprites::s_360_LB_lit_w, realsteel::touch::sprites::s_360_LB_lit_h},
+  {realsteel::touch::sprites::s_360_LT, realsteel::touch::sprites::s_360_LT_w, realsteel::touch::sprites::s_360_LT_h},
+  {realsteel::touch::sprites::s_360_LT_lit, realsteel::touch::sprites::s_360_LT_lit_w, realsteel::touch::sprites::s_360_LT_lit_h},
+  {realsteel::touch::sprites::s_360_RB, realsteel::touch::sprites::s_360_RB_w, realsteel::touch::sprites::s_360_RB_h},
+  {realsteel::touch::sprites::s_360_RB_lit, realsteel::touch::sprites::s_360_RB_lit_w, realsteel::touch::sprites::s_360_RB_lit_h},
+  {realsteel::touch::sprites::s_360_RT, realsteel::touch::sprites::s_360_RT_w, realsteel::touch::sprites::s_360_RT_h},
+  {realsteel::touch::sprites::s_360_RT_lit, realsteel::touch::sprites::s_360_RT_lit_w, realsteel::touch::sprites::s_360_RT_lit_h},
+  {realsteel::touch::sprites::s_360_Start, realsteel::touch::sprites::s_360_Start_w, realsteel::touch::sprites::s_360_Start_h},
+  {realsteel::touch::sprites::s_360_Start_lit, realsteel::touch::sprites::s_360_Start_lit_w, realsteel::touch::sprites::s_360_Start_lit_h},
+  {realsteel::touch::sprites::s_360_X, realsteel::touch::sprites::s_360_X_w, realsteel::touch::sprites::s_360_X_h},
+  {realsteel::touch::sprites::s_360_X_lit, realsteel::touch::sprites::s_360_X_lit_w, realsteel::touch::sprites::s_360_X_lit_h},
+  {realsteel::touch::sprites::s_360_Y, realsteel::touch::sprites::s_360_Y_w, realsteel::touch::sprites::s_360_Y_h},
+  {realsteel::touch::sprites::s_360_Y_lit, realsteel::touch::sprites::s_360_Y_lit_w, realsteel::touch::sprites::s_360_Y_lit_h},
+  {realsteel::touch::sprites::s_touch_dpad_east, realsteel::touch::sprites::s_touch_dpad_east_w, realsteel::touch::sprites::s_touch_dpad_east_h},
+  {realsteel::touch::sprites::s_touch_dpad_east_lit, realsteel::touch::sprites::s_touch_dpad_east_lit_w, realsteel::touch::sprites::s_touch_dpad_east_lit_h},
+  {realsteel::touch::sprites::s_touch_dpad_north, realsteel::touch::sprites::s_touch_dpad_north_w, realsteel::touch::sprites::s_touch_dpad_north_h},
+  {realsteel::touch::sprites::s_touch_dpad_north_lit, realsteel::touch::sprites::s_touch_dpad_north_lit_w, realsteel::touch::sprites::s_touch_dpad_north_lit_h},
+  {realsteel::touch::sprites::s_touch_dpad_south, realsteel::touch::sprites::s_touch_dpad_south_w, realsteel::touch::sprites::s_touch_dpad_south_h},
+  {realsteel::touch::sprites::s_touch_dpad_south_lit, realsteel::touch::sprites::s_touch_dpad_south_lit_w, realsteel::touch::sprites::s_touch_dpad_south_lit_h},
+  {realsteel::touch::sprites::s_touch_dpad_west, realsteel::touch::sprites::s_touch_dpad_west_w, realsteel::touch::sprites::s_touch_dpad_west_h},
+  {realsteel::touch::sprites::s_touch_dpad_west_lit, realsteel::touch::sprites::s_touch_dpad_west_lit_w, realsteel::touch::sprites::s_touch_dpad_west_lit_h},
+  {realsteel::touch::sprites::s_touch_menu, realsteel::touch::sprites::s_touch_menu_w, realsteel::touch::sprites::s_touch_menu_h},
+  {realsteel::touch::sprites::s_touch_menu_lit, realsteel::touch::sprites::s_touch_menu_lit_w, realsteel::touch::sprites::s_touch_menu_lit_h},
+  {realsteel::touch::sprites::s_touch_nub, realsteel::touch::sprites::s_touch_nub_w, realsteel::touch::sprites::s_touch_nub_h},
+  {realsteel::touch::sprites::s_touch_nub_lit, realsteel::touch::sprites::s_touch_nub_lit_w, realsteel::touch::sprites::s_touch_nub_lit_h},
+  {realsteel::touch::sprites::s_touch_pad, realsteel::touch::sprites::s_touch_pad_w, realsteel::touch::sprites::s_touch_pad_h},
+  {realsteel::touch::sprites::s_touch_pad_lit, realsteel::touch::sprites::s_touch_pad_lit_w, realsteel::touch::sprites::s_touch_pad_lit_h},
+  {realsteel::touch::sprites::s_touch_taunt, realsteel::touch::sprites::s_touch_taunt_w, realsteel::touch::sprites::s_touch_taunt_h},
+  {realsteel::touch::sprites::s_touch_taunt_lit, realsteel::touch::sprites::s_touch_taunt_lit_w, realsteel::touch::sprites::s_touch_taunt_lit_h},
+};
+void UploadTouchSkinSprites() {
+  g_touch_sprite_textures.clear();
+  for (int i = 0; i < realsteel::touch::kSpriteCount; ++i) {
+    const auto& d = kTouchSpriteData[i];
+    auto texture = g_drawer->CreateTexture(d.width, d.height, rex::ui::ImmediateTextureFilter::kLinear, false, d.pixels);
+    if (!texture) continue;
+    realsteel::touch::SetSpriteTexture(static_cast<realsteel::touch::Sprite>(i), texture.get());
+    g_touch_sprite_textures.push_back(std::move(texture));
+  }
+}
 std::unique_ptr<rex::ui::ImGuiDrawer> g_imgui;
 ImFont* g_font = nullptr;
 
@@ -1750,6 +1801,7 @@ void Init(rex::ui::Window* window, rex::ui::WindowedAppContext* app_context,
   g_window = window;
   g_app_context = app_context;
   g_drawer = std::make_unique<RecordingDrawer>();
+  UploadTouchSkinSprites();
   g_imgui = std::make_unique<rex::ui::ImGuiDrawer>(window, 64, &SetupFont);
   g_imgui->SetPresenterAndImmediateDrawer(nullptr, g_drawer.get());
   window->AddInputListener(&g_key_listener, 128);
@@ -1774,6 +1826,7 @@ void Shutdown() {
   g_achievements.reset();
   if (g_window != nullptr) g_window->RemoveInputListener(&g_key_listener);
   g_imgui.reset();
+  g_touch_sprite_textures.clear();
   g_drawer.reset();
   g_window = nullptr;
   Publish(nullptr);
