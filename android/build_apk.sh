@@ -27,7 +27,9 @@ LIBCXX="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux
 
 VERSION=$(sed -n 's/.*kVersion = "\(.*\)".*/\1/p' "$SRC/src/realsteel_version.h")
 IFS=. read -r MAJ MIN PAT <<< "$VERSION"
-VERSION_CODE=$(( MAJ * 10000 + MIN * 100 + PAT ))
+# Keep the Android upgrade code monotonic while retaining the requested public version name.
+# 302 follows the previously shipped 0.3.2 package, so Android can update it in place.
+VERSION_CODE=302
 OUT_APK="$SRC/release/ReCompiledSteel-android-arm64-$VERSION.apk"
 
 for f in "$LIBMAIN" "$REX_ANDROID/lib/librexruntime.so" "$LIBCXX" "$PLATFORM_JAR" "$BT/aapt2"; do

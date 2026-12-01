@@ -71,6 +71,28 @@ public class LauncherActivity extends Activity {
     private Button access;
     private String crashNote = "";
     private boolean installing;
+    private Button language;
+
+    private boolean isPortuguese() {
+        return getPreferences(MODE_PRIVATE).getString("launcher_language", "en").equals("pt");
+    }
+
+    private String tr(String english, String portuguese) {
+        return isPortuguese() ? portuguese : english;
+    }
+
+    private void chooseLanguage() {
+        final String[] labels = {"English", "Português"};
+        new AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(tr("Launcher language", "Idioma do launcher"))
+            .setSingleChoiceItems(labels, isPortuguese() ? 1 : 0, (dialog, which) -> {
+                getPreferences(MODE_PRIVATE).edit().putString("launcher_language", which == 1 ? "pt" : "en").apply();
+                dialog.dismiss();
+                recreate();
+            })
+            .setNegativeButton(tr("Cancel", "Cancelar"), null)
+            .show();
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -96,7 +118,7 @@ public class LauncherActivity extends Activity {
         column.addView(body);
 
         TextView version = new TextView(this);
-        version.setText("Version " + BuildConfigVersion.NAME);
+        version.setText(tr("Version ", "Versão ") + BuildConfigVersion.NAME);
         version.setTextColor(MUTED);
         version.setTextSize(13);
         body.addView(version);
@@ -142,19 +164,20 @@ public class LauncherActivity extends Activity {
         buttonScroll.addView(buttons);
         body.addView(buttonScroll);
         // "Allow file access" leads while it is needed (it hides once given).
-        access = addButton(buttons, "Allow file access", true, v -> askFileAccess());
-        start = addButton(buttons, "Start", true, v -> startGame());
-        install = addButton(buttons, "Install game files", false, v -> pickFolder());
-        fighters = addButton(buttons, "Import fighters", false, v -> pickFightersFolder());
-        addButton(buttons, "Graphics driver", false, v -> driverMenu());
-        addButton(buttons, "Save diagnostics", false, v -> {
+        access = addButton(buttons, tr("Allow file access", "Permitir acesso aos arquivos"), true, v -> askFileAccess());
+        start = addButton(buttons, tr("Start", "Iniciar"), true, v -> startGame());
+        install = addButton(buttons, tr("Install game files", "Instalar arquivos do jogo"), false, v -> pickFolder());
+        fighters = addButton(buttons, tr("Import fighters", "Importar lutadores"), false, v -> pickFightersFolder());
+        addButton(buttons, tr("Graphics driver", "Driver gráfico"), false, v -> driverMenu());
+        addButton(buttons, tr("Save diagnostics", "Salvar diagnóstico"), false, v -> {
             File saved = RunState.saveDiagnostics(this, "diagnostics");
             crashNote = saved != null ? "Diagnostics saved: " + saved.getAbsolutePath()
                                         + "\nAttach this zip to a bug report."
                                       : "Could not save diagnostics.";
             refresh();
         });
-        addButton(buttons, "Exit", false, v -> finish());
+        language = addButton(buttons, tr("Language", "Idioma"), false, v -> chooseLanguage());
+        addButton(buttons, tr("Exit", "Sair"), false, v -> finish());
 
         footer = new TextView(this);
         footer.setTextSize(12);
@@ -303,11 +326,11 @@ public class LauncherActivity extends Activity {
         int addons = addonList != null ? addonList.length : 0;
 
         SpannableStringBuilder text = new SpannableStringBuilder();
-        line(text, canRead ? GOOD : BAD, "File access",
+        line(text, canRead ? GOOD : BAD, tr("File access", "Acesso aos arquivos"),
              canRead ? "allowed" : "not allowed yet - press \"Allow file access\"");
         if (canRead) {
-            line(text, game ? GOOD : BAD, "Game", game ? "installed" : "not installed - press \"Install game files\"");
-            line(text, update ? GOOD : (game ? BAD : MUTED), "Title update",
+            line(text, game ? GOOD : BAD, tr("Game", "Jogo"), game ? "installed" : "not installed - press \"Install game files\"");
+            line(text, update ? GOOD : (game ? BAD : MUTED), tr("Title update", "Atualização do jogo"),
                  update ? "installed" : "not installed (required)");
             line(text, addons > 0 ? GOOD : MUTED, "Add-ons", addons > 0 ? addons + " installed" : "none (optional)");
             File[] imported = new File(root, "user/imported").listFiles(File::isDirectory);
@@ -316,19 +339,20 @@ public class LauncherActivity extends Activity {
                  count > 0 ? count + " (from another Yuke's game)" : "none (optional - \"Import fighters\")");
         }
         boolean custom = GpuDriver.selected(this) != null;
-        line(text, custom ? WARN : MUTED, "Graphics driver",
+        line(text, custom ? WARN : MUTED, tr("Graphics driver", "Driver gráfico"),
              custom ? GpuDriver.label(this) + " - at your own risk" : GpuDriver.label(this));
         if (text.length() > 0) text.delete(text.length() - 1, text.length());
         status.setText(text);
 
         if (!installing) message.setText(crashNote);
-        footer.setText("Game folder: " + root.getAbsolutePath() + "   ·   Logs: "
-                       + RunState.logsDir(this).getAbsolutePath() + "\n" + Build.MANUFACTURER + " "
-                       + Build.MODEL + ", Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
+        footer.setText(tr("Game folder: ", "Pasta do jogo: ") + root.getAbsolutePath() + "   ·   "
+                       + tr("Logs: ", "Registros: ") + RunState.logsDir(this).getAbsolutePath() + "\n"
+                       + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
+                       + " (API " + Build.VERSION.SDK_INT + ")");
         access.setVisibility(canRead ? View.GONE : View.VISIBLE);
         start.setEnabled(!installing && canRead && game && update);
         install.setEnabled(!installing && canRead);
-        install.setText(game && update ? "Reinstall game files" : "Install game files");
+        install.setText(game && update ? tr("Reinstall game files", "Reinstalar arquivos do jogo") : tr("Install game files", "Instalar arquivos do jogo"));
         fighters.setEnabled(!installing && canRead && game && update);
     }
 

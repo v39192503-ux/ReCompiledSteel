@@ -3,5 +3,5 @@
 #pragma once
 
 namespace realsteel {
-constexpr const char* kVersion = "0.3.2";
+constexpr const char* kVersion = "0.2.0";
 }
