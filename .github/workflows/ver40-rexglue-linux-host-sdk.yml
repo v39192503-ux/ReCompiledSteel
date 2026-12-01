@@ -20,7 +20,7 @@ jobs:
           ref: ver40-android-prep
 
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git clang
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git clang libx11-xcb-dev libxkbcommon-dev libwayland-dev libdrm-dev libgbm-dev libpulse-dev libasound2-dev libudev-dev libusb-1.0-0-dev libunwind-dev
 
       - name: Fetch pinned ReXGlue source
         run: |
