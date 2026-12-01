@@ -25,7 +25,9 @@ jobs:
         shell: bash
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          sdkmanager --install "platform-tools" "platforms;android-30" "ndk;29.0.14206865"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager -print -quit)"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" --install "platform-tools" "platforms;android-30" "ndk;29.0.14206865"
 
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git
