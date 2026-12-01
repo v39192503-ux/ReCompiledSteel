@@ -27,6 +27,11 @@ no controller connected, on-screen touch controls appear (Settings, Controls,
 Touch controls: Automatic / On / Off); their "..." button opens the settings
 page, which on a controller opens with L3 + R3.
 
+Touch control skin: Settings > Controls > Touch controls skin offers Classic
+(the original white look) and VER40 Neon (cyan, purple and orange accents).
+The skin only changes appearance; button actions, hit areas, layout and
+controller input are unchanged. Arrange mode custom colors override the skin.
+
 Logs are written to `RealSteel/logs/`. If something goes wrong, press
 **Save diagnostics** in the launcher and send the zip it writes there (the
 app's log, the newest game logs, the renderer's log, any crash report and

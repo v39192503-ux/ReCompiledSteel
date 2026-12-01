@@ -271,6 +271,9 @@ const std::vector<Setting>& Settings() {
        "Size of the on-screen buttons and stick. 1 is the original size.", {}, 0.6f, 1.6f},
       {"Controls", "Touch controls opacity", "realsteel_touch_opacity", Kind::kSlider, "1",
        "How visible the on-screen controls are. 1 is the original look.", {}, 0.2f, 1.0f},
+      {"Controls", "Touch controls skin", "realsteel_touch_skin", Kind::kChoice, "classic",
+       "Visual theme for the touch buttons. Classic preserves the original white style; VER40 applies a cyan, purple and orange palette without changing button functions.",
+       {{"Classic", "classic"}, {"VER40 Neon", "ver40"}}},
       {"Controls", "Arrange touch controls", "", Kind::kAction, "ARRANGE",
        "Closes this page and shows the touch controls with outlines: drag them "
        "where you want them, then press DONE (RESET puts the original layout back).",

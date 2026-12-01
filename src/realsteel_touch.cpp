@@ -29,6 +29,8 @@ REXCVAR_DEFINE_DOUBLE(realsteel_touch_size, 1.0, "Real Steel",
                       "Touch controls size (0.6 - 1.6, 1 = original)");
 REXCVAR_DEFINE_DOUBLE(realsteel_touch_opacity, 1.0, "Real Steel",
                       "Touch controls opacity (0.2 - 1, 1 = original)");
+REXCVAR_DEFINE_STRING(realsteel_touch_skin, "classic", "Real Steel",
+                      "Touch controls visual theme: classic or ver40");
 REXCVAR_DEFINE_STRING(realsteel_touch_layout, "", "Real Steel",
                       "Arranged touch controls: name:dx,dy,size,shape,degrees,RRGGBB,opacity;... "
                       "(offsets as fractions of the screen; set by Arrange touch controls)");
@@ -295,6 +297,14 @@ void Layout(float w, float h) {
     k.angle = c == kStick ? 0.0f : float(l.degrees) * 3.14159265f / 180.0f;
     k.colour = l.colour;
     k.opacity = l.opacity;
+    // VER40 palette is a visual-only override for untouched default groups.
+    // Arrange mode custom colours/opacity remain authoritative.
+    if (REXCVAR_GET(realsteel_touch_skin) == "ver40" && l.colour == 0xFFFFFF && l.opacity < 0) {
+      constexpr uint32_t ver40_colours[kGroupCount] = {
+          0x00D9FF, 0x00D9FF, 0xC45CFF, 0xC45CFF, 0xFF9B35, 0xFF4D65,
+          0xFF9B35, 0x00D9FF, 0xC45CFF, 0xFF4D65, 0x00D9FF, 0x00D9FF, 0x00D9FF};
+      k.colour = ver40_colours[g];
+    }
     const float e = Extent(k);
     k.x = std::max(e, std::min(w - e, k.x));
     k.y = std::max(e, std::min(h - e, k.y));

@@ -1,0 +1,22 @@
+name: VER40 source checks
+on:
+  push:
+    branches: [main, ver40-android-prep]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Android build scripts syntax
+        run: bash -n android/build_sdk.sh android/build_android.sh android/build_apk.sh
+      - name: Verify VER40 skin implementation and docs
+        run: |
+          grep -q 'realsteel_touch_skin' src/realsteel_touch.cpp
+          grep -q 'VER40 Neon' src/realsteel_overlay.cpp
+          grep -q 'Touch control skin' android/README.md
+      - name: Check whitespace in tracked source
+        run: git show --check --oneline HEAD
