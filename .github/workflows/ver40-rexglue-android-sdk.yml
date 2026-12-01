@@ -21,11 +21,11 @@ jobs:
         with:
           ref: ver40-android-prep
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK
-        run: sdkmanager --install "ndk;29.0.14206865"
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          sdkmanager --install "platform-tools" "platforms;android-30" "ndk;29.0.14206865"
 
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git
