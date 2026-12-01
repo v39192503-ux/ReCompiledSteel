@@ -19,7 +19,8 @@
 - SDK ReXGlue Android ARM64 compilado no GitHub Actions e baixado localmente.
 - XenosRecomp Linux compilado; shader cache gerado: 406 shaders (96 vertex/310 pixel), 497 containers; `generated/shader_cache.cpp` 1,818,574 bytes.
 - Scripts de provisionamento/build: `android/dev/setup_wsl_toolchain.sh`, `setup_wsl_build_deps.sh`, `build_host_sdk_wsl.sh`, `build_wsl_apk.sh`, `package_apk_wsl.sh`.
-- CI host SDK run 4 passou: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46754904659. O artefato Ubuntu 26 tinha GLIBC 2.43 e não roda no WSL Ubuntu 24; workflow atualizado para Ubuntu 24 + Clang 19/GCC 14 e flags compatíveis, aguardando novo run após commit.
+- CI host SDK run 4 passou: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46754904659. O artefato Ubuntu 26 tinha GLIBC 2.43 e não roda no WSL Ubuntu 24; workflow atualizado para Ubuntu 24 + Clang 19/GCC 14 e flags compatíveis. Run 5 está em andamento: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46758252974.
+- Source checks no commit final passaram (run 17): https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46758252514.
 - SDK host codegen local ReXGlue 0.10.0-dev.g509ed5bf compilado e testado.
 
 ## Build nativo — concluído
