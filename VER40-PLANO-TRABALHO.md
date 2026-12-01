@@ -1,37 +1,44 @@
 # ReCompiled Steel — Preparação VER40
 
-## Estado atual
-- Fonte oficial clonada localmente em `projetos/ReCompiledSteel-Source`.
-- Branch local criada: `ver40-android-prep` (branch limpa, sem modificações de código ainda).
-- Projeto base verificado: upstream `tokeneffortports/ReCompiledSteel`, versão/commit local `0.3.0`, commit `d16444f`.
-- Pasta `projetos/RealSteel` contém arquivos de jogo, TU, saves/configs e logs de diagnóstico; foi preservada sem alterações.
+## Estado inicial
+- Fonte oficial clonada localmente em projetos/ReCompiledSteel-Source.
+- Upstream: tokeneffortports/ReCompiledSteel, versão-base 0.3.0, commit d16444f.
+- Pasta projetos/RealSteel com game/TU/saves/config/logs foi preservada sem alterações.
 
-## Diagnóstico do teste Android de 01/12/2026
-- Logcat identifica ReCompiledSteel 0.2.0, Android 15/API 35, Vulkan via driver custom Turnip v27.0.0-R3.
-- Configuração registrada: resolução nativa 1280x720, cap 60 FPS, textura Full, crowd ligado, DOF ligado, MSAA+FXAA, anisotrópico 8x.
-- No log nativo aparecem repetidamente `BaseHeap::Alloc failed to find contiguous range` e `PhysicalHeap::Alloc unable to alloc physical memory in parent heap` durante a inicialização.
-- Apesar dos erros de alocação, o trecho posterior registra o renderer ativo e ~60 FPS sustentados em contadores sucessivos (120/240/360/480 frames). Portanto, estes logs não provam crash; mostram falhas de alocação que merecem investigação e podem estar ligadas a recursos/fragmentação ou configuração do driver.
-- O log também registra `app in the background: window dropped`, indicando que a janela foi perdida ao app ir para segundo plano, não uma evidência isolada de crash.
-- O ZIP de diagnóstico mais recente contém logcat, configurações e identificação do driver, mas não inclui o log nativo completo.
+## Diagnóstico Android de 01/12/2026
+- Logcat identifica ReCompiledSteel 0.2.0, Android 15/API 35, Vulkan com driver custom Turnip v27.0.0-R3.
+- Configuração: 1280x720, cap 60 FPS, textura Full, crowd ligado, DOF ligado, MSAA+FXAA, anisotrópico 8x.
+- Logs nativos registram BaseHeap::Alloc failed to find contiguous range e PhysicalHeap::Alloc unable to alloc physical memory in parent heap durante inicialização.
+- Posteriormente renderer ativo e contadores sucessivos de 120/240/360/480 frames em ~60 FPS. Não comprovam crash; mostram falhas de alocação a investigar.
+- app in the background: window dropped indica perda da janela ao app ir para segundo plano, não prova isolada de crash.
+- Diagnóstico zip não inclui o log nativo completo.
 
-## Controles e skins — análise inicial
-- O código de controles está em `src/realsteel_touch.cpp` e `src/realsteel_touch.h`.
-- O port já suporta controles touch ajustáveis: mover, tamanho, formato, ângulo, cor e opacidade, além de modo automático/ligado/desligado.
-- A implementação atual desenha controles por formas/vector; uma skin baseada em PNG/texturas requer adicionar caminho de renderização de textura e um seletor de skin, mantendo as regiões de toque/semântica de input independentes da arte.
-- Próxima abordagem recomendada: criar skin VER40 separada, sem substituir o layout original; validar fallback e hitboxes antes de build.
+## Fork VER40 — realizado
+- Fork público criado: https://github.com/v39192503-ux/ReCompiledSteel
+- Branch de desenvolvimento publicada: ver40-android-prep
+- Commits principais: 7dc0dfd (plano inicial), 1107c40 (skin e workflow), a6a77fe (ajuste CI).
+- Remoto local ver40 aponta para fork; origin continua no upstream.
+- Skin VER40 Neon implementada como paleta vetorial cyan/púrpura/laranja.
+- Seletor Classic / VER40 Neon adicionado em Settings > Controls > Touch controls skin.
+- Skin altera aparência apenas; hitboxes, layout, input e funções dos botões permanecem. Cores customizadas do Arrange têm prioridade.
+- Android README documenta a nova skin.
+- Workflow GitHub Actions .github/workflows/ver40-source-checks.yml valida sintaxe dos scripts bash, presença da implementação/documentação e whitespace dos arquivos modificados.
+- CI manual passou: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46747184838
 
-## Fork e build
-- Fork GitHub próprio ainda não criado: precisa confirmar nome/owner do repositório pretendido (sugestão de nome: `ReCompiledSteel-VER40`).
-- Build Android requer WSL/Linux, JDK 17, Android SDK Platform 35, Build Tools 35.0.0, NDK 29.0.14206865, ReXGlue Android SDK e arquivos do jogo fornecidos pelo usuário. O PC não foi alterado para instalar/remover ferramentas.
-- APK oficial atual (0.2.0) e dados do jogo não foram modificados. O clone da fonte é independente.
+## Build Android — ainda bloqueado
+- SDK local tem Build Tools 35.0.0; Android Platform 35 e NDK 29.0.14206865 não encontrados.
+- WSL instalado, mas sem distribuição Linux configurada.
+- Clone não contém work/game/default.xex. Dados do jogo estão na pasta RealSteel local, preservados e não copiados para o fork.
+- Actions está configurado para source checks, não para APK: build completo requer game e TU do usuário, SDK ReXGlue e ambiente Linux.
+- APK não foi compilado nem instalado.
 
 ## Próximas etapas
-1. Confirmar nome/owner do fork VER40 e então publicar fork/branch.
-2. Implementar skin visual customizada e seletor (fallback padrão intacto).
-3. Preparar build Android via GitHub Actions ou WSL, conforme SDK disponível.
-4. Testar no POCO F5: launcher, instalar arquivos, controles touch, menu, combate, retorno de background, FPS/frametime.
-5. Coletar diagnóstico completo de novo e comparar logs de heap/driver.
+1. Revisar visual da skin e fazer ajuste fino, se necessário.
+2. Preparar toolchain Android/Linux (avaliar espaço disponível antes de instalar distro/NDK).
+3. Build APK local ou runner privado/self-hosted, sem enviar game/TU ao GitHub.
+4. Instalar/testar no POCO F5: launcher, instalação de arquivos, controls skin, layout, combate, estabilidade, FPS/frametime.
+5. Coletar log nativo completo e comparar heap/driver.
 
-## Segurança e preservação
-- Nenhum arquivo do diretório de jogo, saves, logs, APK instalado ou ferramentas foi deletado ou sobrescrito.
-- Nenhum APK foi compilado/instalado e nenhuma publicação GitHub foi feita nesta etapa.
+## Preservação
+- Nenhum game data, save, log, APK original ou ferramenta foi apagado/sobrescrito.
+- Nenhum APK VER40 foi compilado/instalado até aqui.
