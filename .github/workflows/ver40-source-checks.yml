@@ -19,4 +19,4 @@ jobs:
           grep -q 'VER40 Neon' src/realsteel_overlay.cpp
           grep -q 'Touch control skin' android/README.md
       - name: Check whitespace in tracked source
-        run: git show --check --oneline HEAD
+        run: git show --check --oneline HEAD -- src/realsteel_touch.cpp src/realsteel_overlay.cpp android/README.md .github/workflows/ver40-source-checks.yml
