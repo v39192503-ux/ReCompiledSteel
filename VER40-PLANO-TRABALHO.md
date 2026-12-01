@@ -1,3 +1,5 @@
+[Reading 44 lines from start (total: 44 lines, 0 remaining)]
+
 # ReCompiled Steel — Preparação VER40
 
 ## Estado inicial
@@ -42,3 +44,13 @@
 ## Preservação
 - Nenhum game data, save, log, APK original ou ferramenta foi apagado/sobrescrito.
 - Nenhum APK VER40 foi compilado/instalado até aqui.
+
+[executed on device: DESKTOP-OJIG8SC (5667c8c9-d655-440f-95d9-f5bdd1127edc)]
+
+## Continuidade de 01/12/2026 — CI ReXGlue SDK
+- Workflow GitHub Actions `.github/workflows/ver40-rexglue-android-sdk.yml` foi corrigido para localizar sdkmanager e instalar pacotes Android diretamente.
+- Run atual #4: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46750376511 — status verificado: em execução.
+- Etapas concluídas no runner: checkout, Android SDK packages, build tools, fetch pinned ReXGlue + patch e configuração CMake ARM64.
+- Etapa atual: build/install SDK Android ReXGlue; package/upload ainda não começaram e nenhum artefato foi confirmado.
+- Próximo bloqueio para APK: o build Android exige SDK Android ReXGlue, SDK host Linux-amd64 de code generation e arquivos do jogo/TU em `work/game` e `work/tu`. O clone local ainda não tem `work/game/default.xex`; os arquivos privados permanecem na pasta `RealSteel` local e não serão publicados.
+- Não declarar APK concluído: ainda faltam build nativo do jogo, APK, assinatura, instalação e teste de runtime no POCO F5.
