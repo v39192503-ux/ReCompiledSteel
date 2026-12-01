@@ -31,23 +31,24 @@
 - CI compilou o SDK ReXGlue Android arm64 com sucesso; artefato `rexglue-android-arm64-sdk` (64,9 MB) baixado e extraído localmente, dentro de `android/local-sdk-artifact/` (ignorado pelo Git).
 - O `work/game` e `work/tu/pac` foram preenchidos com cópia dos arquivos locais do RealSteel; hash dos dois `default.xexp` (game e TU) conferiu idêntico. A origem continua preservada.
 - Ubuntu 24.04 WSL foi instalado e iniciou corretamente.
-- Toolchain Linux está sendo instalada (CMake, Ninja, Git, Python, clang, JDK 17, Android cmdline-tools, NDK 29, Platform 35, Build Tools 35). Script reutilizável `android/dev/setup_wsl_toolchain.sh` criado para esse setup.
-- Workflow CI `ver40-rexglue-linux-host-sdk.yml` adicionado para construir SDK host Linux no commit pinned 509ed5b; run 1 em andamento: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46752475046.
-- XenosRecomp Windows falhou na configuração por falta de compilador de recursos RC; a tentativa Linux/WSL está em andamento em `/root/XenosRecomp`.
+- Toolchain Linux/Android concluída: Ubuntu WSL, CMake, Ninja, Git, Python, clang 18, JDK 17, Android cmdline-tools, NDK 29, Platform 35, Build Tools 35. Script reutilizável `android/dev/setup_wsl_toolchain.sh` adicionado.
+- XenosRecomp Linux arm64 shader tool compilado com sucesso em `/root/XenosRecomp/build/XenosRecomp/XenosRecomp`.
+- Shader cache privado gerado: 406 shaders (96 vertex + 310 pixel), 497 containers; `generated/shader_cache.cpp` 1,818,574 bytes e ignorado pelo Git.
+- Helper `android/dev/build_wsl_apk.sh` criado para executar compilação nativa e empacotamento APK local, sem publicar game/TU.
+- Workflow CI `ver40-rexglue-linux-host-sdk.yml` adicionado para construir SDK host Linux no commit pinned 509ed5b. Run 1 falhou por usar GCC; corrigido para Clang e run 2 em andamento: https://github.com/v39192503-ux/ReCompiledSteel/actions/runs/46753346367.
+- Também iniciou compilação host SDK diretamente em WSL `/root/rexglue-host-src` (submodules em andamento) para não depender apenas de Actions.
 
 ## Histórico do bloqueio inicial (atualizado)
-- Esses impedimentos foram parcialmente resolvidos: WSL Ubuntu 24.04 está instalado, arquivos privados estão staged em work (Git Ignore) e SDK ReXGlue Android foi compilado no CI e baixado.
-- Android NDK e plataformas estão em instalação; ainda falta SDK host de codegen, shader cache e compilação nativa/APK.
+- WSL, Android SDK/NDK, Build Tools, SDK ReXGlue Android, XenosRecomp e shader cache já estão instalados/compilados.
+- Restam SDK ReXGlue host Linux para codegen, libmain.so nativa, APK assinado e testes no aparelho.
 - APK ainda não compilado, assinado nem instalado.
 
 ## Próximas etapas em execução
-1. Finalizar instalação NDK/Android SDK no WSL.
-2. Aguardar artefato host ReXGlue Linux e instalar em WSL.
-3. Compilar XenosRecomp Linux e gerar shader cache a partir dos arquivos privados locais.
-4. Executar codegen ReXGlue com o jogo/TU em work e compilar libmain.so Android arm64.
-5. Empacotar APK, verificar assinatura e transferir para aparelho.
-6. Instalar/testar no POCO F5: launcher, instalação de arquivos, skin touch, layout, combate, estabilidade, FPS/frametime e logs.
-7. Resolver erros de build/runtime antes de marcar como concluído; não publicar game/TU ou APK com game data embutido no fork.
+1. Terminar o SDK ReXGlue host Linux (CI run 2 ou compilação WSL local).
+2. Executar codegen ReXGlue com os arquivos staged em work e compilar libmain.so arm64.
+3. Empacotar APK, verificar assinatura e transferir para aparelho.
+4. Instalar/testar no POCO F5: launcher, instalação de arquivos, skin touch, layout, combate, estabilidade, FPS/frametime e logs.
+5. Resolver erros de build/runtime antes de marcar como concluído; não publicar game/TU ou APK com game data embutido no fork.
 
 ## Preservação
 - Nenhum game data, save, log, APK original ou ferramenta foi apagado/sobrescrito.
