@@ -2,6 +2,12 @@ name: Build ReXGlue Android SDK
 
 on:
   workflow_dispatch:
+  push:
+    branches: [ver40-android-prep]
+    paths:
+      - '.github/workflows/ver40-rexglue-android-sdk.yml'
+      - 'thirdparty/rexglue-android.patch'
+      - 'android/build_sdk.sh'
 
 permissions:
   contents: read
@@ -49,13 +55,9 @@ jobs:
           cmake --build "$RUNNER_TEMP/rexglue-build" --parallel 4
           cmake --install "$RUNNER_TEMP/rexglue-build" --prefix "$RUNNER_TEMP/rexglue-android-arm64"
 
-      - name: Package SDK and upload artifact
-        run: |
-          cd "$RUNNER_TEMP"
-          tar -czf rexglue-android-arm64-sdk.tar.gz rexglue-android-arm64
+      - name: Package SDK
         shell: bash
-        env:
-          RUNNER_TEMP: ${{ runner.temp }}
+        run: tar -czf "$RUNNER_TEMP/rexglue-android-arm64-sdk.tar.gz" -C "$RUNNER_TEMP" rexglue-android-arm64
 
       - name: Upload compiled SDK artifact
         uses: actions/upload-artifact@v4
