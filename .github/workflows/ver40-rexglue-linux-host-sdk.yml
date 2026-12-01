@@ -1,0 +1,52 @@
+name: Build ReXGlue Linux Host SDK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ver40-android-prep]
+    paths:
+      - '.github/workflows/ver40-rexglue-linux-host-sdk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-host-sdk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout fork branch
+        uses: actions/checkout@v4
+        with:
+          ref: ver40-android-prep
+
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y cmake ninja-build git
+
+      - name: Fetch pinned ReXGlue source
+        run: |
+          git clone https://github.com/rexglue/rexglue-sdk.git "$RUNNER_TEMP/rexglue-sdk"
+          cd "$RUNNER_TEMP/rexglue-sdk"
+          git checkout 509ed5bffcffefbdf77ad7132db8dbc2dd570b32
+          git submodule update --init --recursive
+
+      - name: Configure Linux host SDK
+        run: |
+          cmake -S "$RUNNER_TEMP/rexglue-sdk" -B "$RUNNER_TEMP/rexglue-host-build" -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_ENABLE_PERF_COUNTERS=OFF
+
+      - name: Build and install host SDK
+        run: |
+          cmake --build "$RUNNER_TEMP/rexglue-host-build" --parallel 4
+          cmake --install "$RUNNER_TEMP/rexglue-host-build" --prefix "$RUNNER_TEMP/rexglue-linux-amd64"
+
+      - name: Package host SDK
+        run: tar -czf "$RUNNER_TEMP/rexglue-linux-amd64-host-sdk.tar.gz" -C "$RUNNER_TEMP" rexglue-linux-amd64
+
+      - name: Upload host SDK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rexglue-linux-amd64-host-sdk
+          path: ${{ runner.temp }}/rexglue-linux-amd64-host-sdk.tar.gz
+          if-no-files-found: error
+          retention-days: 14

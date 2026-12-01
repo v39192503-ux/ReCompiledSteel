@@ -5,6 +5,9 @@
 /game/
 /tu/
 
+# Local SDK build artifact downloaded from Actions
+/android/local-sdk-artifact/
+
 # Build outputs
 /out/
 /release/
